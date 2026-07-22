@@ -8,14 +8,6 @@ import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 import type { RootState } from "../../redux/userStore";
 
-// API URL for PDF viewer (needs direct URL, not axios instance)
-const apiURL = (
-  typeof import.meta.env.VITE_API_URL === "string" &&
-  import.meta.env.VITE_API_URL.trim().length > 0
-    ? import.meta.env.VITE_API_URL.trim()
-    : "https://be-allone.onrender.com"
-).replace(/\/+$/, "");
-
 // Set up PDF.js worker
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
@@ -50,6 +42,7 @@ const DocCategoryDetail: React.FC = () => {
   const [numPages, setNumPages] = useState<number>(0);
   const [pageNumber, setPageNumber] = useState<number>(1);
   const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfData, setPdfData] = useState<string | null>(null);
   const [newDoc, setNewDoc] = useState({
     title: "",
     file: null as File | null,
@@ -123,6 +116,9 @@ const DocCategoryDetail: React.FC = () => {
     try {
       await api.delete(`/api/documents/${docId}`, {
         data: { userId },
+        headers: {
+          "Content-Type": "application/json",
+        },
       });
       toast.success("Document deleted!");
       fetchCategoryData();
@@ -132,12 +128,29 @@ const DocCategoryDetail: React.FC = () => {
     }
   };
 
-  const openDocument = (doc: DocumentItem) => {
+  const openDocument = async (doc: DocumentItem) => {
     setSelectedDoc(doc);
     setPageNumber(1);
     setNumPages(0);
     setPdfLoading(true);
+    setPdfData(null);
     setShowViewModal(true);
+
+    // For PDFs, fetch the content with authentication
+    if (doc.fileType.includes("pdf")) {
+      try {
+        const response = await api.get(`/api/documents/content/${doc._id}`, {
+          responseType: "blob",
+        });
+        const blob = response.data;
+        const blobUrl = URL.createObjectURL(blob);
+        setPdfData(blobUrl);
+      } catch (error) {
+        console.error("Failed to fetch PDF:", error);
+        toast.error("Failed to load PDF");
+        setPdfLoading(false);
+      }
+    }
   };
 
   const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
@@ -150,6 +163,16 @@ const DocCategoryDetail: React.FC = () => {
     toast.error("Failed to load PDF");
   };
 
+  const closeViewModal = () => {
+    // Clean up blob URL when closing modal
+    if (pdfData) {
+      URL.revokeObjectURL(pdfData);
+      setPdfData(null);
+    }
+    setShowViewModal(false);
+    setSelectedDoc(null);
+  };
+
   const goToPrevPage = () => setPageNumber((prev) => Math.max(prev - 1, 1));
   const goToNextPage = () =>
     setPageNumber((prev) => Math.min(prev + 1, numPages));
@@ -159,9 +182,13 @@ const DocCategoryDetail: React.FC = () => {
       toast.loading("Downloading...", { id: "download" });
 
       // Fetch file via proxy endpoint
-      const response = await api.get(`/api/documents/content/${doc._id}`, {
-        responseType: "blob",
-      });
+      const userId = localStorage.getItem("userId");
+      const response = await api.get(
+        `/api/documents/content/${(doc._id, userId)}`,
+        {
+          responseType: "blob",
+        },
+      );
       const blob = response.data;
 
       // Create download link
@@ -520,10 +547,7 @@ const DocCategoryDetail: React.FC = () => {
                 </svg>
               </button>
               <button
-                onClick={() => {
-                  setShowViewModal(false);
-                  setSelectedDoc(null);
-                }}
+                onClick={closeViewModal}
                 className="p-2 text-white hover:bg-white/10 rounded-lg transition-colors"
               >
                 <svg
@@ -554,21 +578,23 @@ const DocCategoryDetail: React.FC = () => {
                       <div className="w-10 h-10 border-4 border-white border-t-transparent rounded-full animate-spin"></div>
                     </div>
                   )}
-                  <Document
-                    file={`${apiURL}/api/documents/content/${selectedDoc._id}`}
-                    onLoadSuccess={onDocumentLoadSuccess}
-                    onLoadError={onDocumentLoadError}
-                    loading=""
-                    className="flex justify-center"
-                  >
-                    <Page
-                      pageNumber={pageNumber}
-                      renderTextLayer={true}
-                      renderAnnotationLayer={true}
-                      className="shadow-2xl"
-                      width={Math.min(window.innerWidth - 100, 800)}
-                    />
-                  </Document>
+                  {pdfData && (
+                    <Document
+                      file={pdfData}
+                      onLoadSuccess={onDocumentLoadSuccess}
+                      onLoadError={onDocumentLoadError}
+                      loading=""
+                      className="flex justify-center"
+                    >
+                      <Page
+                        pageNumber={pageNumber}
+                        renderTextLayer={true}
+                        renderAnnotationLayer={true}
+                        className="shadow-2xl"
+                        width={Math.min(window.innerWidth - 100, 800)}
+                      />
+                    </Document>
+                  )}
                 </div>
 
                 {/* Page Navigation */}

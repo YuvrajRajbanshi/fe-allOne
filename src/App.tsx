@@ -10,28 +10,28 @@ import Signup from "./pages/auth/Signup";
 import OtpVerification from "./pages/auth/OtpVerification";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import ResetPassword from "./pages/auth/ResetPassword";
-import Features from "./components/features/Features";
-import PersonalVault from "./components/vault/PersonalVault";
-import AddDate from "./components/vault/AddDate";
-import AddNote from "./components/vault/AddNote";
-import AddDocument from "./components/vault/AddDocument";
-import MemoryAlbums from "./components/albums/MemoryAlbums";
-import AddAlbum from "./components/albums/AddAlbum";
-import AlbumDetail from "./components/albums/AlbumDetail";
 import PrivateRoute from "./components/PrivateRoute";
 import PublicRoute from "./components/PublicRoute";
 import { Toaster } from "react-hot-toast";
 
-// Category imports
-import DateCategories from "./components/vault/DateCategories";
-import NoteCategories from "./components/vault/NoteCategories";
-import DocCategories from "./components/vault/DocCategories";
-import AddDateCategory from "./components/vault/AddDateCategory";
-import AddNoteCategory from "./components/vault/AddNoteCategory";
-import AddDocCategory from "./components/vault/AddDocCategory";
-import DateCategoryDetail from "./components/vault/DateCategoryDetail";
-import NoteCategoryDetail from "./components/vault/NoteCategoryDetail";
-import DocCategoryDetail from "./components/vault/DocCategoryDetail";
+// Using barrel exports from index.ts files ✨
+import { Features } from "./components/features";
+import { MemoryAlbums, AddAlbum, AlbumDetail } from "./components/albums";
+import {
+  PersonalVault,
+  AddDate,
+  AddNote,
+  AddDocument,
+  DateCategories,
+  NoteCategories,
+  DocCategories,
+  AddDateCategory,
+  AddNoteCategory,
+  AddDocCategory,
+  DateCategoryDetail,
+  NoteCategoryDetail,
+  DocCategoryDetail,
+} from "./components/vault";
 
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
